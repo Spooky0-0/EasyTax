@@ -1,0 +1,147 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 240 10% 3.9%;
+    --foreground: 0 0% 98%;
+    
+    --card: 240 10% 3.9%;
+    --card-foreground: 0 0% 98%;
+    
+    --popover: 240 10% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    
+    --primary: 0 72% 51%;
+    --primary-foreground: 240 5.9% 10%;
+    
+    --secondary: 240 3.7% 15.9%;
+    --secondary-foreground: 0 0% 98%;
+    
+    --muted: 240 3.7% 15.9%;
+    --muted-foreground: 240 5% 64.9%;
+    
+    --accent: 0 72% 51%;
+    --accent-foreground: 0 0% 98%;
+    
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 240 3.7% 15.9%;
+    --input: 240 3.7% 15.9%;
+    --ring: 0 72% 51%;
+    
+    --accent-red: 0 72% 51%;
+    --accent-green: 142.1 76.2% 36.3%;
+    --text-secondary: 240 5% 64.9%;
+    --text-muted: 240 5% 44.9%;
+    --bg-primary: 240 5.9% 10%;
+    --bg-secondary: 240 5.9% 15%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased font-sans;
+    background-color: #09090b;
+  }
+}
+
+
+@layer components {
+  .card {
+    @apply bg-zinc-900 border border-zinc-800 rounded-lg p-6 shadow-xl transition-all duration-200;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md text-xs font-semibold uppercase tracking-wider transition-all duration-200 px-4 py-2 disabled:opacity-50 cursor-pointer;
+  }
+  .btn-primary {
+    @apply bg-red-600 hover:bg-red-700 text-white border border-red-600;
+  }
+  .btn-secondary {
+    @apply bg-zinc-900 hover:bg-zinc-800 text-zinc-100 border border-zinc-800;
+  }
+  .btn-outline {
+    @apply border border-zinc-800 hover:border-zinc-700 hover:bg-zinc-950/40 text-zinc-300;
+  }
+  .form-group {
+    @apply flex flex-col space-y-1.5 mb-4;
+  }
+  .form-label {
+    @apply text-[10px] font-semibold text-zinc-500 uppercase tracking-widest mb-1;
+  }
+  .form-input {
+    @apply w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-md text-zinc-100 focus:outline-none focus:border-red-600 transition-colors text-sm;
+  }
+  .form-select {
+    @apply w-full px-3 py-2 bg-zinc-950 border border-zinc-800 rounded-md text-zinc-100 focus:outline-none focus:border-red-600 transition-colors text-sm;
+  }
+  .badge {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors border;
+  }
+  .badge-green {
+    @apply bg-emerald-500/10 border-emerald-500/20 text-emerald-400;
+  }
+  .badge-red {
+    @apply bg-red-500/10 border-red-500/20 text-red-500;
+  }
+  .badge-gold {
+    @apply bg-red-500/10 border-red-500/20 text-red-500;
+  }
+
+  .grid-2 {
+    @apply grid grid-cols-1 md:grid-cols-2 gap-6;
+  }
+  .grid-3 {
+    @apply grid grid-cols-1 md:grid-cols-3 gap-6;
+  }
+}
+
+/* Custom scrollbars for a premium feel */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Animations matching our micro-interaction guidelines */
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-in {
+  animation: slide-in 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.card-gradient-red {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.05) 0%, rgba(0, 0, 0, 0) 100%);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.card-gradient-red {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.05) 0%, rgba(0, 0, 0, 0) 100%);
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+.card-gradient-green {
+  background: linear-gradient(135deg, rgba(74, 222, 128, 0.05) 0%, rgba(0, 0, 0, 0) 100%);
+  border: 1px solid rgba(74, 222, 128, 0.2);
+}
+
