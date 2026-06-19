@@ -1,0 +1,129 @@
+{
+  "taxYear": "2025/2026",
+  "taxpayerAge": 35,
+  "timestamp": "2026-06-19T20:25:27.673Z",
+  "isProvisionalTaxpayer": true,
+  "residency": {
+    "isResident": true,
+    "daysCurrentYear": 240,
+    "daysPrev5Years": 1200
+  },
+  "grossIncome": {
+    "salary": 600000,
+    "partnershipProfit": 0,
+    "rentalProfit": 80000,
+    "trustBeneficiaryIncome": 0,
+    "taxableBusinessProfit": 0,
+    "foreignEarnings": 0,
+    "totalGross": 680000
+  },
+  "cgt": {
+    "gainInput": 0,
+    "splitApplied": false,
+    "inclusionRateUsed": 0.4,
+    "taxableAmountIncluded": 0,
+    "estimatedCGTTax": 0
+  },
+  "deductions": {
+    "retirementAnnuity": {
+      "contributionInput": 0,
+      "priorCarriedForward": 0,
+      "totalRA": 0,
+      "allowed": 0,
+      "carriedForward": 0,
+      "S11F_Limitation_Applied": false,
+      "Reason": "Retirement annuity contribution within statutory limits."
+    },
+    "travelClaim": {
+      "methodUsed": "scale",
+      "allowancePaid": 0,
+      "claimAllowed": 0,
+      "TravelAllowance_Limitation_Applied": false,
+      "Reason": "Travel claim deduction within allowance bounds."
+    },
+    "homeOffice": {
+      "ratio": 0,
+      "allowed": 0
+    },
+    "charityDonation": {
+      "donationInput": 0,
+      "allowed": 0,
+      "S18A_Limitation_Applied": false,
+      "Reason": "Donation within 10% statutory limit."
+    },
+    "assessedLosses": {
+      "tradeIncome": 0,
+      "tradeDeductions": 0,
+      "priorAssessedLoss": 0,
+      "netResult": 0,
+      "isSuspectTrade": false,
+      "hasThreeLossYears": false,
+      "s20AApplies": false,
+      "S20A_RingFenced": false,
+      "allowedLossDeduction": 0,
+      "taxableTradeIncomeResult": 0,
+      "carryForwardGeneralLoss": 0,
+      "carryForwardRingFencedLoss": 0,
+      "Reason": "Trade is profitable; offset by prior general assessed losses."
+    },
+    "rentalAssessedLosses": {
+      "tradeIncome": 120000,
+      "tradeDeductions": 40000,
+      "priorAssessedLoss": 0,
+      "netResult": 80000,
+      "isSuspectTrade": true,
+      "hasThreeLossYears": false,
+      "s20AApplies": false,
+      "S20A_RingFenced": false,
+      "allowedLossDeduction": 0,
+      "taxableTradeIncomeResult": 80000,
+      "carryForwardGeneralLoss": 0,
+      "carryForwardRingFencedLoss": 0,
+      "Reason": "Rental is profitable; offset by prior general assessed losses."
+    },
+    "foreignIncomeExemption": {
+      "foreignEarnings": 0,
+      "daysAbroad": 0,
+      "consecutiveDaysAbroad": 0,
+      "qualifies": false,
+      "exemptAmount": 0,
+      "Reason": "Taxpayer does not qualify for Section 10(1)(o)(ii) foreign income exemption."
+    }
+  },
+  "taxableIncome": 680000,
+  "taxCalculation": {
+    "grossTaxBeforeRebates": 181877,
+    "rebates": {
+      "primary": 17235,
+      "secondary": 0,
+      "tertiary": 0,
+      "total": 17235
+    },
+    "taxDueBeforeCredits": 164642
+  },
+  "medicalCredits": {
+    "section6A": 0,
+    "section6B": 0,
+    "totalCredits": 0,
+    "disabilityBypassApplied": false,
+    "S6B_Limitation_Applied": false,
+    "Reason": "Taxpayer is age 65 or older. Bypassed 7.5% threshold under Section 6B."
+  },
+  "tfsaPenalty": {
+    "contributionInput": 0,
+    "excessAmount": 0,
+    "penaltyTax": 0,
+    "penaltyApplied": false
+  },
+  "finalPosition": {
+    "netTaxLiability": 164642,
+    "totalTaxWithheld": 0,
+    "totalProvisionalTaxPaid": 100000,
+    "refundOrOwed": -64642,
+    "status": "OWED",
+    "provisionalBalance": 64642,
+    "provisionalStatus": "AMOUNT_DUE",
+    "s89quatInterestLikely": true,
+    "Reason": "Provisional tax payments were less than 80% of actual tax liability; Section 89quat interest is likely to be charged by SARS."
+  }
+}

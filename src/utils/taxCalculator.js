@@ -821,17 +821,35 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     vehicleValue = 0,
     hasMaintenancePlan = false,
     employerClaimedVat = false,
-    fuelPaid = false
+    fuelPaid = false,
+
+    // Provisional Tax Paid (New Inputs)
+    provisionalTaxPaid_Aug = 0,
+    provisionalTaxPaid_Feb = 0,
+    isProvisional = false,
+
+    // Rental Loss Details (New Inputs)
+    rentalLossBroughtForward = 0,
+    rentalLossesInPast5Years = 0,
+    rentalEscapeClauseApplied = false,
+
+    // Foreign Income Exemption (New Inputs)
+    foreignEarnings = 0,
+    daysAbroad = 0,
+    consecutiveDaysAbroad = 0
   } = inputs;
 
   const copFactor = (maritalRegime === 'cop' || cgtCopSplit) ? 0.5 : 1.0;
 
+  // 0. Provisional Taxpayer Auto-Flagging Check
+  const hasForeignIncome = (foreignEarnings > 0) || (daysAbroad > 0);
+  const isProvisionalTaxpayer = (seRevenue > 0) || (rentalIncome > 0) || hasForeignIncome || (isProvisional === true);
+
   // 1. Business / sole proprietor profit with Assessed Losses s20/s20A
   const seNetProfit = seRevenue - seCostOfSales - seExpensesMarketing - seExpensesUtilities - seExpensesTravel - seExpensesOther;
   
-  const netRentalProfit = Math.max(0, rentalIncome - rentalExpenses) * copFactor;
   const partnerProfits = partnershipProfit;
-  const nonTradeTaxableIncome = baseSalaries + netRentalProfit + partnerProfits + trustBeneficiaryIncome;
+  const nonTradeTaxableIncome = baseSalaries + partnerProfits + trustBeneficiaryIncome;
 
   const lossCheck = calculateAssessedLossAndRingFencing({
     tradeIncome: seRevenue,
@@ -847,14 +865,40 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
   const taxableBusinessProfit = lossCheck.taxableTradeIncome;
   const carriedForwardBusinessLoss = lossCheck.isRingFenced ? lossCheck.carryForwardRingFencedLoss : lossCheck.carryForwardAssessedLoss;
 
+  // 1.1 Rental profit / loss with Assessed Losses s20/s20A ring-fencing
+  const rentalResult = rentalIncome - rentalExpenses;
+  const rentalLossCheck = calculateAssessedLossAndRingFencing({
+    tradeIncome: rentalIncome,
+    tradeDeductions: rentalExpenses,
+    priorAssessedLoss: rentalLossBroughtForward,
+    otherTaxableIncome: nonTradeTaxableIncome + (taxableBusinessProfit > 0 ? taxableBusinessProfit : 0),
+    tradeType: 'RENTAL_RESIDENTIAL', // Rental is treated as a suspect trade
+    lossesInPast5Years: rentalLossesInPast5Years,
+    escapeClauseApplied: rentalEscapeClauseApplied,
+    year
+  });
+
+  const taxableRentalProfit = rentalLossCheck.taxableTradeIncome > 0 ? rentalLossCheck.taxableTradeIncome * copFactor : 0;
+  const allowedRentalLossDeduction = rentalLossCheck.allowedLossDeduction * copFactor;
+  const carriedForwardRentalLoss = rentalLossCheck.isRingFenced ? rentalLossCheck.carryForwardRingFencedLoss : rentalLossCheck.carryForwardAssessedLoss;
+
+  // 1.2 Foreign Income Exemption (Section 10(1)(o)(ii))
+  let foreignExemptAmount = 0;
+  let foreignExemptionQualifies = false;
+  if (foreignEarnings > 0) {
+    const foreignRes = calculateForeignIncomeExemption(foreignEarnings, daysAbroad, consecutiveDaysAbroad);
+    foreignExemptAmount = foreignRes.exemptAmount;
+    foreignExemptionQualifies = foreignRes.qualifies;
+  }
+
   // 1.5 Calculate Fringe Benefits FIRST
   let totalFringeBenefits = 0;
   if (vehicleValue > 0) {
     totalFringeBenefits += calculateVehicleFringeBenefit(vehicleValue, hasMaintenancePlan, fuelPaid, employerClaimedVat);
   }
 
-  // 2. Gross Income (Now includes Fringe Benefits)
-  const grossIncomeBeforeDeduction = baseSalaries + netRentalProfit + partnerProfits + trustBeneficiaryIncome + totalFringeBenefits + (taxableBusinessProfit > 0 ? taxableBusinessProfit : 0);
+  // 2. Gross Income (Now includes Fringe Benefits, Taxable Rental Profit, and Foreign Earnings)
+  const grossIncomeBeforeDeduction = baseSalaries + taxableRentalProfit + partnerProfits + trustBeneficiaryIncome + totalFringeBenefits + (taxableBusinessProfit > 0 ? taxableBusinessProfit : 0) + foreignEarnings;
 
   // 3. Travel Claim (Section 8(1)(b))
   let travelDeduction = 0;
@@ -903,7 +947,7 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
   let s11fLimitationApplied = false;
   const totalRAInput = raContrib + raCarriedForward;
   if (totalRAInput > 0) {
-    const taxableIncomeBeforeRA = grossIncomeBeforeDeduction - travelDeduction - hoDeduction - lossCheck.allowedLossDeduction + includedCGT;
+    const taxableIncomeBeforeRA = grossIncomeBeforeDeduction - travelDeduction - hoDeduction - lossCheck.allowedLossDeduction - allowedRentalLossDeduction - foreignExemptAmount + includedCGT;
     const raResult = calculateRADeduction(
       raContrib,
       grossIncomeBeforeDeduction,
@@ -921,16 +965,16 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
   let allowedCharity = 0;
   let s18aLimitationApplied = false;
   if (totalCharityDonation > 0) {
-    const preCharityIncome = Math.max(0, grossIncomeBeforeDeduction - allowedRa - travelDeduction - hoDeduction - lossCheck.allowedLossDeduction + includedCGT);
+    const preCharityIncome = Math.max(0, grossIncomeBeforeDeduction - allowedRa - travelDeduction - hoDeduction - lossCheck.allowedLossDeduction - allowedRentalLossDeduction - foreignExemptAmount + includedCGT);
     const cap10 = preCharityIncome * 0.10;
     allowedCharity = Math.min(totalCharityDonation, cap10);
     s18aLimitationApplied = totalCharityDonation > allowedCharity;
   }
 
-  // 8. Taxable Income - FIX: Explicitly subtract allowedLossDeduction
+  // 8. Taxable Income - FIX: Explicitly subtract allowedLossDeductions and foreignExemptAmount
   const finalTaxableIncome = Math.max(
     0,
-    grossIncomeBeforeDeduction - allowedRa - travelDeduction - allowedCharity - hoDeduction - lossCheck.allowedLossDeduction + includedCGT
+    grossIncomeBeforeDeduction - allowedRa - travelDeduction - allowedCharity - hoDeduction - lossCheck.allowedLossDeduction - allowedRentalLossDeduction - foreignExemptAmount + includedCGT
   );
 
   // 9. Base PIT
@@ -970,8 +1014,15 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
 
   // Final Net Tax
   const netTaxDue = Math.max(0, basePIT.taxDue - medicalCreditsVal) + tfsaPenaltyVal;
-  const totalTaxPaid = totalTaxWithheld + twoPotTaxDirectiveWithheld + foreignTaxesPaid;
+
+  // 12. Provisional Tax Calculations & Section 89quat Interest checks
+  const totalProvisionalTaxPaid = provisionalTaxPaid_Aug + provisionalTaxPaid_Feb;
+  const totalTaxPaid = totalTaxWithheld + twoPotTaxDirectiveWithheld + foreignTaxesPaid + totalProvisionalTaxPaid;
   const refundOrOwed = totalTaxPaid - netTaxDue;
+
+  const provisionalBalance = netTaxDue - totalProvisionalTaxPaid;
+  const provisionalStatus = provisionalBalance < 0 ? 'REFUND' : 'AMOUNT_DUE';
+  const s89quatInterestLikely = isProvisionalTaxpayer && (netTaxDue > 0) && (totalProvisionalTaxPaid < 0.80 * netTaxDue);
 
   // Physical presence residency
   const isResident = calculateResidencyTest(daysCurrentYear, [daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5]);
@@ -981,6 +1032,7 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     taxYear: year,
     taxpayerAge: userAge,
     timestamp: new Date().toISOString(),
+    isProvisionalTaxpayer,
     residency: {
       isResident,
       daysCurrentYear,
@@ -989,9 +1041,10 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     grossIncome: {
       salary: baseSalaries,
       partnershipProfit: partnerProfits,
-      rentalProfit: netRentalProfit,
+      rentalProfit: taxableRentalProfit,
       trustBeneficiaryIncome: trustBeneficiaryIncome,
       taxableBusinessProfit: taxableBusinessProfit > 0 ? taxableBusinessProfit : 0,
+      foreignEarnings,
       totalGross: grossIncomeBeforeDeduction
     },
     cgt: {
@@ -1052,6 +1105,35 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
           : (seNetProfit < 0 
               ? "Trade loss allowed under Section 20 to offset other income."
               : "Trade is profitable; offset by prior general assessed losses.")
+      },
+      rentalAssessedLosses: {
+        tradeIncome: rentalIncome,
+        tradeDeductions: rentalExpenses,
+        priorAssessedLoss: rentalLossBroughtForward,
+        netResult: rentalResult,
+        isSuspectTrade: rentalLossCheck.isSuspectTrade,
+        hasThreeLossYears: rentalLossCheck.hasThreeLossYears,
+        s20AApplies: rentalLossCheck.s20AApplies,
+        S20A_RingFenced: rentalLossCheck.isRingFenced,
+        allowedLossDeduction: allowedRentalLossDeduction,
+        taxableTradeIncomeResult: rentalLossCheck.taxableTradeIncome,
+        carryForwardGeneralLoss: rentalLossCheck.carryForwardAssessedLoss,
+        carryForwardRingFencedLoss: rentalLossCheck.carryForwardRingFencedLoss,
+        Reason: rentalLossCheck.isRingFenced
+          ? "Rental trade loss is ring-fenced under Section 20A. Rental is treated as a suspect trade and taxpayer is in the highest tax bracket."
+          : (rentalResult < 0 
+              ? "Rental loss allowed under Section 20 to offset other income."
+              : "Rental is profitable; offset by prior general assessed losses.")
+      },
+      foreignIncomeExemption: {
+        foreignEarnings,
+        daysAbroad,
+        consecutiveDaysAbroad,
+        qualifies: foreignExemptionQualifies,
+        exemptAmount: foreignExemptAmount,
+        Reason: foreignExemptionQualifies
+          ? `Taxpayer qualifies for foreign income exemption under Section 10(1)(o)(ii) (spent >183 days abroad including >60 consecutive days). Exempted up to cap of R1,250,000.`
+          : "Taxpayer does not qualify for Section 10(1)(o)(ii) foreign income exemption."
       }
     },
     taxableIncome: finalTaxableIncome,
@@ -1085,9 +1167,18 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     },
     finalPosition: {
       netTaxLiability: netTaxDue,
-      totalTaxWithheld: totalTaxPaid,
+      totalTaxWithheld: totalTaxWithheld + twoPotTaxDirectiveWithheld + foreignTaxesPaid,
+      totalProvisionalTaxPaid,
       refundOrOwed: refundOrOwed,
-      status: refundOrOwed >= 0 ? 'REFUND' : 'OWED'
+      status: refundOrOwed >= 0 ? 'REFUND' : 'OWED',
+      provisionalBalance,
+      provisionalStatus,
+      s89quatInterestLikely,
+      Reason: s89quatInterestLikely
+        ? "Provisional tax payments were less than 80% of actual tax liability; Section 89quat interest is likely to be charged by SARS."
+        : (isProvisionalTaxpayer 
+            ? "Provisional tax payments within statutory safe harbor (>80% of liability); Section 89quat interest unlikely."
+            : "Taxpayer is not classified as a provisional taxpayer; Section 89quat interest does not apply.")
     }
   };
 
@@ -1116,7 +1207,18 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
       hoDeduction,
       seNetProfit,
       taxableBusinessProfit,
-      carriedForwardBusinessLoss
+      carriedForwardBusinessLoss,
+      // Provisional/Rental/Foreign additions:
+      isProvisionalTaxpayer,
+      totalProvisionalTaxPaid,
+      provisionalBalance,
+      provisionalStatus,
+      s89quatInterestLikely,
+      taxableRentalProfit,
+      allowedRentalLossDeduction,
+      carriedForwardRentalLoss,
+      foreignExemptAmount,
+      foreignExemptionQualifies
     },
     auditLog
   };

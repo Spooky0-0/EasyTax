@@ -422,5 +422,73 @@ describe('Master ITR12 Orchestrator & AuditLogObject Validation', () => {
     // finalTaxableIncome = grossIncomeBeforeDeduction (756,000) - allowedRa (200,000) - travel (0) - charity (0) - ho (0) - assessedLoss (100,000) + includedCGT (24,000) = R480,000
     expect(results.finalTaxableIncome).toBe(480000);
   });
+
+  test('should detect provisional taxpayer status and check Section 89quat interest thresholds', () => {
+    // Scenario A: Underpaid provisional tax (under 80%) should trigger s89quat interest warning
+    const underpaidProfile = {
+      baseSalaries: 500000,
+      seRevenue: 100000, // triggers provisional status
+      provisionalTaxPaid_Aug: 10000,
+      provisionalTaxPaid_Feb: 15000, // total provisional R25,000
+      userAge: 35
+    };
+    const resUnderpaid = calculateITR12Tax(underpaidProfile, TAX_YEARS.Y2026);
+    expect(resUnderpaid.results.isProvisionalTaxpayer).toBe(true);
+    expect(resUnderpaid.results.totalProvisionalTaxPaid).toBe(25000);
+    expect(resUnderpaid.results.provisionalBalance).toBeGreaterThan(0);
+    expect(resUnderpaid.results.s89quatInterestLikely).toBe(true); // R25k is way under 80% of liability on R600k taxable income (gross tax ~R140k)
+
+    // Scenario B: Paid >80% should not trigger s89quat interest warning
+    const wellPaidProfile = {
+      baseSalaries: 500000,
+      seRevenue: 100000,
+      provisionalTaxPaid_Aug: 60000,
+      provisionalTaxPaid_Feb: 60000, // total provisional R120,000
+      userAge: 35
+    };
+    const resWellPaid = calculateITR12Tax(wellPaidProfile, TAX_YEARS.Y2026);
+    expect(resWellPaid.results.s89quatInterestLikely).toBe(false);
+  });
+
+  test('should apply Section 20A ring-fencing to rental losses for high-income earners only', () => {
+    // Scenario A: High income (> R1,817,000 threshold for Y2026) -> Rental loss should be ring-fenced
+    const highIncomeProfile = {
+      baseSalaries: 2000000, // puts taxpayer in max bracket (45%)
+      rentalIncome: 30000,
+      rentalExpenses: 80000, // R50,000 rental loss
+      userAge: 40
+    };
+    const resHigh = calculateITR12Tax(highIncomeProfile, TAX_YEARS.Y2026);
+    expect(resHigh.results.isProvisionalTaxpayer).toBe(true);
+    expect(resHigh.auditLog.deductions.rentalAssessedLosses.s20AApplies).toBe(true);
+    expect(resHigh.results.allowedRentalLossDeduction).toBe(0); // ring-fenced
+    expect(resHigh.results.carriedForwardRentalLoss).toBe(50000);
+
+    // Scenario B: Standard income (< R1,817,000) -> Rental loss should NOT be ring-fenced
+    const standardIncomeProfile = {
+      baseSalaries: 500000,
+      rentalIncome: 30000,
+      rentalExpenses: 80000, // R50,000 rental loss
+      userAge: 40
+    };
+    const resStandard = calculateITR12Tax(standardIncomeProfile, TAX_YEARS.Y2026);
+    expect(resStandard.results.allowedRentalLossDeduction).toBe(50000); // allowed to offset salary
+    expect(resStandard.results.carriedForwardRentalLoss).toBe(50000); // carries forward general assessed loss
+  });
+
+  test('should auto-flag provisional taxpayer status when foreign income exemption is claimed', () => {
+    const expatProfile = {
+      baseSalaries: 300000,
+      foreignEarnings: 500000,
+      daysAbroad: 200,
+      consecutiveDaysAbroad: 75,
+      userAge: 30
+    };
+    const resExpat = calculateITR12Tax(expatProfile, TAX_YEARS.Y2026);
+    expect(resExpat.results.isProvisionalTaxpayer).toBe(true); // Expat automatically flagged
+    expect(resExpat.results.foreignExemptionQualifies).toBe(true);
+    expect(resExpat.results.foreignExemptAmount).toBe(500000); // fully exempt
+  });
 });
+
 
