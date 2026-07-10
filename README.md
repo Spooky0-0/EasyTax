@@ -133,3 +133,5 @@ npm run test -- --run
 # Compile a production build
 npm run build
 ```
+
+Please Note: Still In production, this is like my hobby.
