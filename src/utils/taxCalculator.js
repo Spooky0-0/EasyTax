@@ -2,6 +2,9 @@
  * South African Revenue Service (SARS) Tax Calculation Engine
  * Reference: 2025/2026 (Before 2026) & 2026/2027 (After 2026) Tax Years
  * 100% Accuracy for Personal Income Tax, Corporates, Trusts, CGT, VAT, Estate Duty, Donations, Transfer Duty, Wear & Tear.
+ * 
+ * Copyright (c) 2026 EasyTax SA (Pty) Ltd. All rights reserved.
+ * PROPRIETARY LICENSE PROTECTED. Unauthorized duplication or redistribution is strictly prohibited.
  */
 
 // ----------------------------------------------------
@@ -745,6 +748,7 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     rentalIncome = 0,
     rentalExpenses = 0,
     trustBeneficiaryIncome = 0,
+    twoPotWithdrawal = 0,
     
     // Self Employed
     seRevenue = 0,
@@ -827,6 +831,7 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     provisionalTaxPaid_Aug = 0,
     provisionalTaxPaid_Feb = 0,
     isProvisional = false,
+    provisionalEstimate = 0,
 
     // Rental Loss Details (New Inputs)
     rentalLossBroughtForward = 0,
@@ -897,8 +902,8 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
     totalFringeBenefits += calculateVehicleFringeBenefit(vehicleValue, hasMaintenancePlan, fuelPaid, employerClaimedVat);
   }
 
-  // 2. Gross Income (Now includes Fringe Benefits, Taxable Rental Profit, and Foreign Earnings)
-  const grossIncomeBeforeDeduction = baseSalaries + taxableRentalProfit + partnerProfits + trustBeneficiaryIncome + totalFringeBenefits + (taxableBusinessProfit > 0 ? taxableBusinessProfit : 0) + foreignEarnings;
+  // 2. Gross Income (Now includes Fringe Benefits, Taxable Rental Profit, Foreign Earnings, and Two-Pot Withdrawals)
+  const grossIncomeBeforeDeduction = baseSalaries + taxableRentalProfit + partnerProfits + trustBeneficiaryIncome + totalFringeBenefits + (taxableBusinessProfit > 0 ? taxableBusinessProfit : 0) + foreignEarnings + twoPotWithdrawal;
 
   // 3. Travel Claim (Section 8(1)(b))
   let travelDeduction = 0;
@@ -1022,7 +1027,10 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
 
   const provisionalBalance = netTaxDue - totalProvisionalTaxPaid;
   const provisionalStatus = provisionalBalance < 0 ? 'REFUND' : 'AMOUNT_DUE';
-  const s89quatInterestLikely = isProvisionalTaxpayer && (netTaxDue > 0) && (totalProvisionalTaxPaid < 0.80 * netTaxDue);
+  const s89quatInterestLikely = isProvisionalTaxpayer && (netTaxDue > 0) && (
+    (totalProvisionalTaxPaid < 0.80 * netTaxDue) ||
+    (finalTaxableIncome > 1000000 && provisionalEstimate > 0 && finalTaxableIncome > provisionalEstimate * 1.20)
+  );
 
   // Physical presence residency
   const isResident = calculateResidencyTest(daysCurrentYear, [daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5, daysPrev5Years / 5]);
@@ -1045,6 +1053,7 @@ export function calculateITR12Tax(inputs = {}, year = TAX_YEARS.Y2026) {
       trustBeneficiaryIncome: trustBeneficiaryIncome,
       taxableBusinessProfit: taxableBusinessProfit > 0 ? taxableBusinessProfit : 0,
       foreignEarnings,
+      twoPotWithdrawal,
       totalGross: grossIncomeBeforeDeduction
     },
     cgt: {

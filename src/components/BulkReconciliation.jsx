@@ -29,6 +29,8 @@ export default function BulkReconciliation({ fileName, csvData = [], onConfirm, 
   const [useSplitDebitCredit, setUseSplitDebitCredit] = useState(false);
   const [debitColIdx, setDebitColIdx] = useState(-1);
   const [creditColIdx, setCreditColIdx] = useState(-1);
+  const [mappingConfidence, setMappingConfidence] = useState(0);
+  const [showConfirmMapping, setShowConfirmMapping] = useState(false);
 
   // Sniff standard bank columns on load
   useEffect(() => {
@@ -40,6 +42,10 @@ export default function BulkReconciliation({ fileName, csvData = [], onConfirm, 
     let debitIdx = -1;
     let creditIdx = -1;
     let hasDebitCredit = false;
+
+    let dateMatched = false;
+    let descMatched = false;
+    let amtMatched = false;
 
     // Scan first 5 rows to locate headers
     for (let r = 0; r < Math.min(5, csvData.length); r++) {
@@ -53,15 +59,16 @@ export default function BulkReconciliation({ fileName, csvData = [], onConfirm, 
 
       if (hasDate || hasDesc || hasAmt || (hasDebit && hasCredit)) {
         row.forEach((col, idx) => {
-          if (col.includes('date')) dateIdx = idx;
-          if (col.includes('desc') || col.includes('narrative') || col.includes('details') || col.includes('particulars')) descIdx = idx;
-          if (col.includes('amount') || col.includes('value')) amtIdx = idx;
-          if (col.includes('debit') || col.includes('paid out') || col.includes('withdrawal')) debitIdx = idx;
-          if (col.includes('credit') || col.includes('paid in') || col.includes('deposit')) creditIdx = idx;
+          if (col.includes('date')) { dateIdx = idx; dateMatched = true; }
+          if (col.includes('desc') || col.includes('narrative') || col.includes('details') || col.includes('particulars')) { descIdx = idx; descMatched = true; }
+          if (col.includes('amount') || col.includes('value')) { amtIdx = idx; amtMatched = true; }
+          if (col.includes('debit') || col.includes('paid out') || col.includes('withdrawal')) { debitIdx = idx; }
+          if (col.includes('credit') || col.includes('paid in') || col.includes('deposit')) { creditIdx = idx; }
         });
 
         if (debitIdx !== -1 && creditIdx !== -1) {
           hasDebitCredit = true;
+          amtMatched = true;
         }
         break;
       }
@@ -73,6 +80,16 @@ export default function BulkReconciliation({ fileName, csvData = [], onConfirm, 
     setUseSplitDebitCredit(hasDebitCredit);
     if (debitIdx !== -1) setDebitColIdx(debitIdx);
     if (creditIdx !== -1) setCreditColIdx(creditIdx);
+
+    let confidence = 0;
+    if (dateMatched) confidence += 34;
+    if (descMatched) confidence += 33;
+    if (amtMatched) confidence += 33;
+
+    setMappingConfidence(confidence);
+    if (confidence > 90) {
+      setShowConfirmMapping(true);
+    }
   }, [csvData]);
 
   // Recalculate P&L sums whenever groups change
@@ -298,6 +315,121 @@ export default function BulkReconciliation({ fileName, csvData = [], onConfirm, 
       </tr>
     ));
   };
+
+  if (isMapping && showConfirmMapping && mappingConfidence > 90) {
+    return (
+      <div className="fixed inset-0 bg-black/95 backdrop-blur-md z-[9999] flex items-center justify-center p-4 font-sans text-zinc-100 animate-slide-in">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-lg max-w-2xl w-full p-6 space-y-6 flex flex-col max-h-[90vh]">
+          
+          <div className="border-b border-zinc-800 pb-3 flex justify-between items-center">
+            <div>
+              <div className="flex items-center gap-2">
+                <Sliders className="w-4 h-4 text-emerald-400" />
+                <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-widest">Heuristic Auto-Mapper</span>
+              </div>
+              <h3 className="font-display font-bold text-lg text-zinc-200 mt-1">Confirm Auto-Detected Mapping</h3>
+            </div>
+            <button onClick={onCancel} className="text-zinc-400 hover:text-zinc-200"><X size={18} /></button>
+          </div>
+
+          <div className="flex justify-between items-center p-4 bg-emerald-500/5 border border-emerald-500/20 rounded-md text-xs text-zinc-350">
+            <div>
+              <p>We detected columns for <strong>Date, Description, and Amount</strong> with high confidence!</p>
+              <p className="text-[10px] text-zinc-500 mt-0.5">Please confirm if the data matches the preview layout below.</p>
+            </div>
+            <span className="bg-emerald-500/20 border border-emerald-500/30 text-emerald-400 text-xs font-bold px-2.5 py-1 rounded">
+              Confidence: {mappingConfidence}%
+            </span>
+          </div>
+
+          <div className="bg-zinc-950/40 border border-zinc-850 p-4 rounded-md space-y-3 text-xs leading-normal">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Detected Mappings</h4>
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <span className="text-zinc-500 block text-[10px] uppercase">📅 Date Column</span>
+                <strong className="text-zinc-200">Column {String.fromCharCode(65 + dateColIdx)}</strong>
+                <span className="text-[10px] text-zinc-500 block">Header: {String(csvData[0]?.[dateColIdx] || 'None')}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[10px] uppercase">📝 Description</span>
+                <strong className="text-zinc-200">Column {String.fromCharCode(65 + descColIdx)}</strong>
+                <span className="text-[10px] text-zinc-500 block">Header: {String(csvData[0]?.[descColIdx] || 'None')}</span>
+              </div>
+              <div>
+                <span className="text-zinc-500 block text-[10px] uppercase">💵 Amount Column</span>
+                <strong className="text-zinc-200">
+                  {useSplitDebitCredit 
+                    ? `Debit: ${String.fromCharCode(65 + debitColIdx)}, Credit: ${String.fromCharCode(65 + creditColIdx)}` 
+                    : `Column ${String.fromCharCode(65 + amtColIdx)}`}
+                </strong>
+                <span className="text-[10px] text-zinc-500 block">
+                  Header: {useSplitDebitCredit ? 'Split' : String(csvData[0]?.[amtColIdx] || 'None')}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Ingestion Sample Preview</h4>
+            <div className="overflow-hidden border border-zinc-850 rounded">
+              <table className="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr className="bg-zinc-950/70 border-b border-zinc-850 text-[10px] uppercase font-bold text-zinc-500">
+                    <th className="py-2 px-3">Date</th>
+                    <th className="py-2 px-3">Description</th>
+                    <th className="py-2 px-3 text-right">Amount (ZAR)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-zinc-850 bg-zinc-950/10">
+                  {csvData.slice(1, 4).map((row, idx) => {
+                    const dateVal = row[dateColIdx] ? String(row[dateColIdx]).trim() : '';
+                    const descVal = row[descColIdx] ? String(row[descColIdx]).trim() : '';
+                    let amountVal = 0;
+                    if (useSplitDebitCredit && debitColIdx !== -1 && creditColIdx !== -1) {
+                      const debVal = parseNumericString(row[debitColIdx]);
+                      const credVal = parseNumericString(row[creditColIdx]);
+                      amountVal = credVal - debVal;
+                    } else {
+                      amountVal = parseNumericString(row[amtColIdx]);
+                    }
+                    return (
+                      <tr key={idx} className="hover:bg-zinc-850/5">
+                        <td className="py-2 px-3 text-zinc-400 font-mono">{dateVal}</td>
+                        <td className="py-2 px-3 text-zinc-200 font-medium">{descVal}</td>
+                        <td className={`py-2 px-3 text-right font-mono font-semibold ${amountVal >= 0 ? 'text-emerald-400' : 'text-zinc-300'}`}>
+                          {amountVal >= 0 ? '+' : ''}{amountVal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="border-t border-zinc-800 pt-4 flex justify-between items-center">
+            <button 
+              onClick={() => setShowConfirmMapping(false)}
+              className="px-4 py-2 border border-zinc-800 hover:bg-zinc-900 rounded text-xs transition-colors font-semibold"
+            >
+              Adjust Columns Manually
+            </button>
+            <button 
+              onClick={() => {
+                setShowConfirmMapping(false);
+                handleApplyMapping();
+              }}
+              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded text-xs transition-colors flex items-center gap-1"
+            >
+              Confirm & Process Transactions
+              <ChevronRight size={14} />
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
 
   if (isMapping) {
     return (

@@ -46,6 +46,7 @@ export function generateWorkingPaperText(auditLog) {
   out += `[+] Net Rental Profit:                R ${grossIncome.rentalProfit.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
   out += `[+] Trust Beneficiary Income:         R ${grossIncome.trustBeneficiaryIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
   out += `[+] Taxable Sole Proprietor Profit:   R ${grossIncome.taxableBusinessProfit.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
+  out += `[+] Two-Pot Savings Withdrawals:      R ${(grossIncome.twoPotWithdrawal || 0).toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
   out += `[+] Included Taxable Capital Gains:   R ${cgt.taxableAmountIncluded.toLocaleString(undefined, {minimumFractionDigits: 2})} (Raw Gain: R ${cgt.gainInput.toLocaleString()})\n`;
   out += `[=] TOTAL GROSS INCOME:                R ${grossIncome.totalGross.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
   out += "\n";
@@ -135,6 +136,15 @@ export function generateWorkingPaperText(auditLog) {
   out += sectionSep;
   out += `Net Tax Liability to SARS:            R ${finalPosition.netTaxLiability.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
   out += `Less Total Tax Paid/Withheld (PAYE):  -R ${finalPosition.totalTaxWithheld.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
+  if (finalPosition.totalProvisionalTaxPaid > 0 || auditLog.isProvisionalTaxpayer) {
+    out += `Less Provisional Tax Paid (IRP6):     -R ${finalPosition.totalProvisionalTaxPaid.toLocaleString(undefined, {minimumFractionDigits: 2})}\n`;
+  }
+  
+  if (finalPosition.s89quatInterestLikely) {
+    out += `\n!!! WARNING: Section 89quat interest may be charged by SARS because provisional payments were less than 80% of actual tax liability. !!!\n`;
+    out += `    Reason: ${finalPosition.Reason}\n\n`;
+  }
+  
   out += border;
   
   if (finalPosition.refundOrOwed >= 0) {
@@ -166,4 +176,51 @@ export function downloadAuditPackFile(memberName, auditLog) {
   
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+}
+
+export function downloadAuditPackPDF(memberName, auditLog) {
+  const textContent = generateWorkingPaperText(auditLog);
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) {
+    alert("Popup blocker prevented launching print pack. Please allow popups for this site.");
+    return;
+  }
+  printWindow.document.write(`
+    <html>
+      <head>
+        <title>SARS ITR12 Working Paper Audit Pack - ${memberName}</title>
+        <style>
+          body {
+            font-family: 'Courier New', Courier, monospace;
+            background-color: white;
+            color: black;
+            padding: 30px;
+            font-size: 11px;
+            line-height: 1.35;
+          }
+          pre {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+          }
+          @media print {
+            body {
+              padding: 0;
+            }
+          }
+        </style>
+      </head>
+      <body>
+        <pre>${textContent}</pre>
+        <script>
+          window.onload = function() {
+            setTimeout(function() {
+              window.print();
+              window.close();
+            }, 300);
+          }
+        </script>
+      </body>
+    </html>
+  `);
+  printWindow.document.close();
 }

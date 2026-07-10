@@ -145,3 +145,90 @@
   border: 1px solid rgba(74, 222, 128, 0.2);
 }
 
+/* High-Contrast Light Mode Overrides */
+.light-contrast {
+  --background: 0 0% 98%;
+  --foreground: 240 10% 3.9%;
+  
+  --card: 0 0% 100%;
+  --card-foreground: 240 10% 3.9%;
+  
+  --popover: 0 0% 100%;
+  --popover-foreground: 240 10% 3.9%;
+  
+  --primary: 0 72% 51%;
+  --primary-foreground: 0 0% 98%;
+  
+  --secondary: 240 4.8% 95.9%;
+  --secondary-foreground: 240 5.9% 10%;
+  
+  --muted: 240 4.8% 95.9%;
+  --muted-foreground: 240 3.8% 46.1%;
+  
+  --border: 240 5.9% 90%;
+  --input: 240 5.9% 90%;
+  
+  --accent-red: 0 72% 51%;
+  --accent-green: 142.1 76.2% 36.3%;
+  --text-secondary: 240 3.8% 46.1%;
+  --text-muted: 240 3.8% 56.1%;
+  --bg-primary: 240 4.8% 95.9%;
+  --bg-secondary: 240 4.8% 98%;
+}
+
+.light-contrast body {
+  background-color: #f4f4f5 !important;
+  color: #09090b !important;
+}
+
+.light-contrast .card {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+  color: #09090b !important;
+}
+
+.light-contrast .form-input, 
+.light-contrast .form-select {
+  background-color: #ffffff !important;
+  border-color: #e4e4e7 !important;
+  color: #09090b !important;
+}
+
+.light-contrast p, 
+.light-contrast span,
+.light-contrast strong,
+.light-contrast label,
+.light-contrast h1,
+.light-contrast h2,
+.light-contrast h3,
+.light-contrast h4 {
+  color: #09090b !important;
+}
+
+.light-contrast code {
+  background-color: #e4e4e7 !important;
+  color: #18181b !important;
+}
+
+.light-contrast .bg-zinc-950,
+.light-contrast .bg-black\/40,
+.light-contrast .bg-zinc-950\/20,
+.light-contrast .bg-zinc-950\/30,
+.light-contrast .bg-zinc-950\/80 {
+  background-color: #f4f4f5 !important;
+}
+
+.light-contrast .border-zinc-800,
+.light-contrast .border-zinc-850,
+.light-contrast .border-zinc-900,
+.light-contrast .border-zinc-950 {
+  border-color: #e4e4e7 !important;
+}
+
+.light-contrast .text-zinc-400,
+.light-contrast .text-zinc-500,
+.light-contrast .text-zinc-600 {
+  color: #71717a !important;
+}
+
+

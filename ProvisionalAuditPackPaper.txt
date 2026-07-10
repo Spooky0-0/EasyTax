@@ -1,0 +1,102 @@
+================================================================================
+                      EASYTAX SA - STATUTORY TAX AUDIT PACK                      
+                       YEAR OF ASSESSMENT: 2025/2026                      
+                     Generated on: 6/19/2026, 10:37:19 PM                     
+================================================================================
+
+1. TAXPAYER METADATA & RESIDENCY
+--------------------------------------------------------------------------------
+Taxpayer Age: 35 years old
+Rebate Category: Primary (Under 65)
+Physical Presence Test: RESIDENT (Days in current year: 240, preceding years: 1200)
+
+2. GROSS INCOME RECONCILIATION
+--------------------------------------------------------------------------------
+[+] Base Employment Salary:           R 600,000.00
+[+] Partnership Profits:              R 0.00
+[+] Net Rental Profit:                R 80,000.00
+[+] Trust Beneficiary Income:         R 0.00
+[+] Taxable Sole Proprietor Profit:   R 0.00
+[+] Included Taxable Capital Gains:   R 0.00 (Raw Gain: R 0)
+[=] TOTAL GROSS INCOME:                R 680,000.00
+
+3. DEDUCTIONS & STATUTORY LIMITATIONS
+--------------------------------------------------------------------------------
+[-] Retirement Annuity (Section 11F):
+    - Total Contributions:            R 0.00 (Current: R 0, Prior: R 0)
+    - Allowed Deduction:              R 0.00
+    - Carried Forward to Next Year:   R 0.00
+    * S11F Limitation Applied:        NO
+    * Reason:                         Retirement annuity contribution within statutory limits.
+
+[-] Travel Claim (Section 8(1)(b)):
+    - Travel Claim Method:            SCALE
+    - Travel Allowance Received:      R 0.00
+    - Allowed Deduction:              R 0.00
+    * Limitation Applied:             NO
+    * Reason:                         Travel claim deduction within allowance bounds.
+
+[-] Home Office Apportionment:
+    - Apportionment Ratio:            0.00%
+    - Allowed Deduction:              R 0.00
+
+[-] Charity Donations (Section 18A):
+    - Donation Input Value:           R 0.00
+    - Allowed Deduction:              R 0.00
+    * S18A Limitation Applied:        NO
+    * Reason:                         Donation within 10% statutory limit.
+
+[-] Sole Proprietor Assessed Losses (Section 20 & 20A):
+    - Trade Net Position:             R 0.00 (Gross: R 0, Expenses: R 0)
+    - Prior Assessed Loss Brought Fwd: R 0.00
+    - Suspect Trade:                  NO
+    - Loss years in past 5 years:      NO (undefined loss years)
+    * Section 20A Applies:            NO (High Marginal Tax Rate Check)
+    * Assessed Loss Ring-Fenced:      NO
+    - Allowed Loss Offset (S20):      R 0.00
+    - Carried Forward General Loss:   R 0.00
+    - Carried Forward Ring-Fenced Loss: R 0.00
+    * Reason:                         Trade is profitable; offset by prior general assessed losses.
+
+[=] FINAL TAXABLE INCOME:              R 680,000.00
+
+4. TAX LIABILITY & REBATE DEDUCTIONS
+--------------------------------------------------------------------------------
+Base Personal Income Tax (PIT):       R 181,877.00
+Rebates Applied:
+    - Primary Rebate:                 -R 17,235.00
+    - Secondary Rebate (Age 65+):     -R 0.00
+    - Tertiary Rebate (Age 75+):      -R 0.00
+    - Total Rebates:                  -R 17,235.00
+[=] Tax Due Before Credits:           R 164,642.00
+
+5. MEDICAL SCHEME TAX CREDITS (Section 6A & 6B)
+--------------------------------------------------------------------------------
+[-] Section 6A Medical Tax Credit:    -R 0.00
+[-] Section 6B AMETC Credit:          -R 0.00
+[=] Total Medical Credits Allowed:    -R 0.00
+    * Registered Disability Bypass:    NO
+    * S6B Limitation Applied:          NO
+    * Reason:                         Taxpayer is age 65 or older. Bypassed 7.5% threshold under Section 6B.
+
+6. TAX-FREE SAVINGS ACCOUNT PENALTIES
+--------------------------------------------------------------------------------
+[+] TFSA Contribution:                R 0.00
+[+] Excess TFSA Contribution:         R 0.00
+[=] TFSA Penalty Tax (40%):           R 0.00
+    * Penalty Applied:                NO
+
+7. FINAL ASSESSMENT POSITION
+--------------------------------------------------------------------------------
+Net Tax Liability to SARS:            R 164,642.00
+Less Total Tax Paid/Withheld (PAYE):  -R 0.00
+Less Provisional Tax Paid (IRP6):     -R 100,000.00
+
+!!! WARNING: Section 89quat interest may be charged by SARS because provisional payments were less than 80% of actual tax liability. !!!
+    Reason: Provisional tax payments were less than 80% of actual tax liability; Section 89quat interest is likely to be charged by SARS.
+
+================================================================================
+>>> ESTIMATED AMOUNT OWED TO SARS:     R 64,642.00 <<<
+================================================================================
+
+                      * END OF WORKING PAPER PACK *

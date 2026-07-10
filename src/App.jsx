@@ -51,6 +51,8 @@ function App() {
       linkedData: null,
       filingCompleted: false,
       filingResults: null,
+      provisionalTaxPaid_Aug: 0,
+      provisionalTaxPaid_Feb: 0,
       logbookData: {
         vehicleValue: 280000,
         trips: [
@@ -254,7 +256,7 @@ function App() {
 
     setShowBulkRecon(false);
     alert(`Success! Programmatically injected net trade result of ZAR ${Math.round(netResult).toLocaleString()} into active ITR12 return draft. Mapped to SARS Code ${sarsCode} (${netResult >= 0 ? 'Profit' : 'Loss'}).`);
-    setCurrentView('wizard');
+    setCurrentView('dashboard');
   };
 
 
@@ -292,6 +294,12 @@ function App() {
                   onSwitchMember={setActiveMemberId}
                   onAddFamilyMember={handleAddFamilyMember}
                   activeMemberName={activeMember.fullName}
+                  provisionalTaxPaid_Aug={activeMember.provisionalTaxPaid_Aug || 0}
+                  provisionalTaxPaid_Feb={activeMember.provisionalTaxPaid_Feb || 0}
+                  onUpdateActiveMember={updateActiveMember}
+                  onAddDocument={handleAddDocument}
+                  onDeleteDocument={handleDeleteDocument}
+                  onCsvParsed={handleCsvParsed}
                 />
               );
             case 'wizard':
@@ -308,6 +316,10 @@ function App() {
                   userAge={activeMember.age}
                   memberName={activeMember.fullName}
                   initialMaritalRegime={activeMember.maritalRegime || 'single'}
+                  onUpdateActiveMember={updateActiveMember}
+                  onNavigate={setCurrentView}
+                  onAddDocument={handleAddDocument}
+                  onCsvParsed={handleCsvParsed}
                 />
               );
             case 'calculators':

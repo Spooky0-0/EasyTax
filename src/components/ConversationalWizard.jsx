@@ -20,6 +20,8 @@ import {
 } from '../utils/taxCalculator';
 import CurrencyInput from './CurrencyInput';
 import AnimatedCounter from './AnimatedCounter';
+import { downloadAuditPackPDF } from '../utils/auditPackService';
+import { ShieldAlert } from 'lucide-react';
 
 export default function ConversationalWizard({
   activeMemberId,
@@ -32,7 +34,11 @@ export default function ConversationalWizard({
   onNavigatePricing,
   userAge = 32,
   memberName,
-  initialMaritalRegime = 'single'
+  initialMaritalRegime = 'single',
+  onUpdateActiveMember,
+  onNavigate,
+  onAddDocument,
+  onCsvParsed
 }) {
   const [currentStep, setCurrentStep] = useState(0);
   const [profilePath, setProfilePath] = useState('groupA'); // groupA: Salary, groupB: Self-Employed, groupC: Expat/Complex
@@ -581,58 +587,13 @@ export default function ConversationalWizard({
     csvFileName
   ]);
 
-  // Derive steps dynamically based on professional senior tax consultant flow
   const getSteps = () => {
-    const wizardSteps = [
+    return [
       { id: 'welcome', title: "Let's Get Started" },
       { id: 'profile_select', title: 'Choose ITR12 Pathway' },
       { id: 'taxpayer_details', title: 'Taxpayer Details' },
-      { id: 'residency', title: 'Residency Check' },
-      { id: 'marriage_cop', title: 'Marital Status & Regime' },
-      { id: 'income_salary', title: 'Salary & Two-Pot (IRP5)' },
-      { id: 'investments_it3b', title: 'Interest & Investments (IT3b)' },
-      { id: 'trust_beneficiary', title: 'Trust Beneficiary Income' }
+      { id: 'residency', title: 'Residency Check' }
     ];
-
-    if (profilePath === 'groupB') {
-      wizardSteps.push({ id: 'self_employed', title: 'Self Employed details' });
-    } else if (profilePath === 'groupC') {
-      wizardSteps.push(
-        { id: 'rental_income', title: 'Rental Income' },
-        { id: 'partnership', title: 'Partnership Share' },
-        { id: 'foreign_expat', title: 'Foreign Employment / Expat' }
-      );
-    }
-
-    wizardSteps.push({ id: 'cgt_losses', title: 'Capital Gains & Losses' });
-    wizardSteps.push({ id: 'ra_contributions', title: 'Retirement Contributions' });
-    wizardSteps.push({ id: 'travel_logbook', title: 'Travel Allowance & Logbook' });
-    wizardSteps.push({ id: 'deductions_home', title: 'IRP5 Deductions / Home Office' });
-
-    if (profilePath === 'groupC') {
-      wizardSteps.push({ id: 'vcc_investment', title: 'Venture Capital Companies (12J)' });
-    }
-
-    wizardSteps.push({ id: 'charity_donations', title: 'Donations to Charity' });
-    wizardSteps.push({ id: 'medical_scheme', title: 'Medical Scheme Credits' });
-
-    if (profilePath === 'groupC') {
-      wizardSteps.push({ id: 'foreign_tax_credit', title: 'Foreign Taxes Paid (Sec 6quad)' });
-    }
-
-    wizardSteps.push(
-      { id: 'tfsa', title: 'Tax Free Savings' },
-      { id: 'unemployed', title: 'Unemployed Periods' },
-      { id: 'non_taxable', title: 'Amounts Non-Taxable' },
-      { id: 'assets_liabilities', title: 'Assets & Liabilities' }
-    );
-
-    if (subscription === 'capital' || subscription === 'admin') {
-      wizardSteps.push({ id: 'irp6_provisional', title: 'IRP6 Provisional Calculator' });
-    }
-
-    wizardSteps.push({ id: 'summary', title: 'Daphne Diagnostics & Wellness' });
-    return wizardSteps;
   };
 
   const steps = getSteps();
@@ -899,40 +860,22 @@ export default function ConversationalWizard({
       userAge,
       daysCurrentYear,
       daysPrev5Years,
-      cgtCopSplit,
+      cgtCopSplit: false,
       maritalRegime,
-      totalNonTaxable
+      totalNonTaxable,
+      provisionalTaxPaid_Aug: irp6_2_priorPaid,
+      provisionalTaxPaid_Feb: irp6_2_payePaid,
+      isProvisional: profilePath === 'groupC' || (irp6_2_priorPaid > 0 || irp6_2_payePaid > 0),
+      provisionalEstimate: irp6_2_estTaxableIncome
     }, taxYear);
 
     // Cache the AuditLogObject securely in localStorage for Vault export
     localStorage.setItem(`satax_wizard_auditLog_${activeMemberId}`, JSON.stringify(fullCalc.auditLog));
 
     return {
-      grossIncomeBeforeDeduction,
-      allowedRa,
-      carriedForwardRa,
-      travelDeduction,
+      ...fullCalc.results,
       totalWearAndTear,
-      includedCGT,
-      finalTaxableIncome,
-      basePIT: basePIT.taxDue,
-      grossTax: basePIT.grossTax,
-      rebates: basePIT.rebateApplied,
-      section6A: section6AVal,
-      section6B: section6BVal,
-      medicalCreditsVal,
-      netTaxDue,
-      totalTaxPaid,
-      refundOrOwed,
-      wellnessScore,
-      isResident,
-      tfsaPenaltyVal,
-      allowedCharity,
-      totalNonTaxable,
-      hoDeduction,
-      seNetProfit,
-      taxableBusinessProfit,
-      carriedForwardBusinessLoss
+      wellnessScore
     };
   };
 
@@ -940,6 +883,7 @@ export default function ConversationalWizard({
 
   // Feature locking based on subscriptions (Core, Wealth, Capital Tiers)
   const isStepLocked = (stepId) => {
+    if (['welcome', 'profile_select', 'taxpayer_details', 'residency'].includes(stepId)) return false;
     if (subscription === 'capital' || subscription === 'admin') return false;
     
     if (subscription === 'none') {
@@ -1035,6 +979,36 @@ export default function ConversationalWizard({
 
   const handleCompleteFiling = () => {
     onFilingCompleted(calc);
+  };
+
+  const handleCompleteSetup = () => {
+    if (onUpdateActiveMember) {
+      onUpdateActiveMember({
+        profilePath,
+        age: userAge,
+        daysCurrentYear,
+        daysPrev5Years,
+        isResident: calc.isResident
+      });
+    }
+
+    const cacheKey = `satax_wizard_progress_${activeMemberId}`;
+    let progress = {};
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) progress = JSON.parse(cached);
+    } catch (e) {}
+
+    progress.profilePath = profilePath;
+    progress.daysCurrentYear = daysCurrentYear;
+    progress.daysPrev5Years = daysPrev5Years;
+    progress.isResident = calc.isResident;
+
+    localStorage.setItem(cacheKey, JSON.stringify(progress));
+
+    if (onNavigate) {
+      onNavigate('dashboard');
+    }
   };
 
   return (
@@ -2357,6 +2331,38 @@ export default function ConversationalWizard({
                       {calc.wellnessScore} / 100
                     </h1>
                   </div>
+
+                  {calc.finalTaxableIncome > 1000000 && irp6_2_estTaxableIncome > 0 && calc.finalTaxableIncome > (irp6_2_estTaxableIncome * 1.20) && (
+                    <div className="bg-amber-600/10 border border-amber-600/30 rounded-lg p-5 flex flex-col gap-3 text-xs leading-relaxed text-zinc-300" style={{ borderStyle: 'solid', borderWidth: '1px', textAlign: 'left' }}>
+                      <div style={{ display: 'flex', alignItems: 'start', gap: '12px' }}>
+                        <ShieldAlert className="text-amber-500 shrink-0" size={18} style={{ marginTop: '2px' }} />
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                          <h4 style={{ fontWeight: 'bold', fontSize: '0.85rem', color: 'hsl(var(--text-primary))', margin: 0 }}>⚠️ Section 89quat Underestimation Alert</h4>
+                          <p style={{ color: 'hsl(var(--text-secondary))', margin: 0 }}>
+                            Your final taxable income (<strong>R {Math.round(calc.finalTaxableIncome).toLocaleString()}</strong>) exceeds your provisional estimate (<strong>R {Math.round(irp6_2_estTaxableIncome).toLocaleString()}</strong>) by more than 20%. Since your income is above R1 million, SARS is likely to charge Section 89quat interest and underestimation penalties.
+                          </p>
+                        </div>
+                      </div>
+                      
+                      <div style={{ borderTop: '1px solid rgba(245, 158, 11, 0.2)', paddingTop: '12px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ fontWeight: 'bold', color: 'hsl(var(--text-primary))', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <span>💡 How to Fix:</span>
+                          <a 
+                            href="https://www.sars.gov.za/businesses-and-employers/provisional-tax/" 
+                            target="_blank" 
+                            rel="noreferrer"
+                            style={{ color: '#f59e0b', textDecoration: 'underline', fontWeight: '500' }}
+                            title="You must make a voluntary third 'top-up' payment (ITR6) to SARS by September 30 of the following tax year to stop the accumulation of Section 89quat interest."
+                          >
+                            SARS Top-up Payment Guide &rarr;
+                          </a>
+                        </div>
+                        <p style={{ color: 'hsl(var(--text-muted))', fontSize: '0.7rem', margin: 0 }}>
+                          * To stop interest from accumulating, make a voluntary 3rd provisional payment (ITR6) before September 30.
+                        </p>
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 <div className="card">
@@ -2434,6 +2440,28 @@ export default function ConversationalWizard({
                       </tr>
                     </tbody>
                   </table>
+                  <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'center' }}>
+                    <button
+                      onClick={() => {
+                        try {
+                          const cachedLog = localStorage.getItem(`satax_wizard_auditLog_${activeMemberId}`);
+                          if (!cachedLog) {
+                            alert("No calculation audit logs found. Please complete the wizard steps or use the calculators to run a calculation first.");
+                            return;
+                          }
+                          const auditLog = JSON.parse(cachedLog);
+                          downloadAuditPackPDF(memberName, auditLog);
+                        } catch (err) {
+                          console.error("Error downloading audit pack:", err);
+                          alert("Failed to download audit pack: " + err.message);
+                        }
+                      }}
+                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-md flex items-center justify-center gap-2 transition-colors w-full"
+                      style={{ border: 'none', cursor: 'pointer' }}
+                    >
+                      📥 Download Audit Pack (PDF)
+                    </button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -2448,8 +2476,8 @@ export default function ConversationalWizard({
           Back
         </button>
         {currentStep === steps.length - 1 ? (
-          <button onClick={startSarsSubmission} className="btn btn-primary" disabled={locked}>
-            ✓ Submit ITR12 to SARS
+          <button onClick={handleCompleteSetup} className="btn btn-primary">
+            Complete Setup & Go to Dashboard &rarr;
           </button>
         ) : (
           <button onClick={handleNext} className="btn btn-primary">

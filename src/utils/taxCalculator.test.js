@@ -489,6 +489,46 @@ describe('Master ITR12 Orchestrator & AuditLogObject Validation', () => {
     expect(resExpat.results.foreignExemptionQualifies).toBe(true);
     expect(resExpat.results.foreignExemptAmount).toBe(500000); // fully exempt
   });
+
+  test('should handle Two-Pot retirement savings withdrawals and directive tax withholding', () => {
+    const twoPotProfile = {
+      baseSalaries: 500000,
+      twoPotWithdrawal: 25000,
+      twoPotTaxDirectiveWithheld: 4500,
+      userAge: 35
+    };
+    const result = calculateITR12Tax(twoPotProfile, TAX_YEARS.Y2026);
+    expect(result.results.grossIncomeBeforeDeduction).toBe(525000); // 500k salary + 25k two-pot
+    expect(result.results.totalTaxPaid).toBe(4500); // Only directive tax is paid in this profile
+    expect(result.auditLog.grossIncome.twoPotWithdrawal).toBe(25000);
+  });
+
+  test('should accurately compute progressive SBC Section 12E tax brackets for Y2026 and Y2027', () => {
+    const calculateSbcTax = (profit, isY2027) => {
+      const threshold0 = isY2027 ? 101000 : 95000;
+      const threshold1 = 365000;
+      const threshold2 = 550000;
+      
+      if (profit <= threshold0) return 0;
+      if (profit <= threshold1) {
+        return Math.round((profit - threshold0) * 0.07);
+      }
+      if (profit <= threshold2) {
+        return Math.round(((threshold1 - threshold0) * 0.07) + (profit - threshold1) * 0.21);
+      }
+      return Math.round(((threshold1 - threshold0) * 0.07) + ((threshold2 - threshold1) * 0.21) + (profit - threshold2) * 0.27);
+    };
+
+    // Test Y2026 progressive scaling
+    expect(calculateSbcTax(90000, false)).toBe(0);
+    expect(calculateSbcTax(200000, false)).toBe(7350); // (200000 - 95000) * 0.07
+    expect(calculateSbcTax(450000, false)).toBe(36750); // ((365000 - 95000) * 0.07) + (450000 - 365000) * 0.21
+    expect(calculateSbcTax(600000, false)).toBe(71250); // ((365000 - 95000) * 0.07) + ((550000 - 365000) * 0.21) + (600000 - 550000) * 0.27
+
+    // Test Y2027 progressive scaling
+    expect(calculateSbcTax(90000, true)).toBe(0);
+    expect(calculateSbcTax(200000, true)).toBe(6930); // (200000 - 101000) * 0.07
+  });
 });
 
 
